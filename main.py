@@ -7,6 +7,7 @@ from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor, CKEditorField
 from flask_wtf import FlaskForm
 from wtforms import StringField, EmailField, SubmitField, TextAreaField
+from wtforms.fields.simple import PasswordField
 from wtforms.validators import DataRequired, Email, Length
 
 from flask_sqlalchemy import SQLAlchemy
@@ -96,30 +97,77 @@ with app.app_context():
 class RegistrationForm(FlaskForm):
     name = StringField(label="Name", validators=[DataRequired()])
     email = StringField(label="Email", validators=[DataRequired(), Email()])
-    password = StringField(label="Password", validators=[DataRequired(), Length(min=8)])
-    submit = SubmitField(label="Sign me up")
+    password = PasswordField(label="Password", validators=[DataRequired(), Length(min=8)])
+    submit = SubmitField(label="Sign Me Up!")
 
-@app.route('/register')
+@app.route('/register', methods=['GET', 'POST'])
 def register():
     registration_form = RegistrationForm()
+
+    if registration_form.validate_on_submit():
+        hashed_password = generate_password_hash(
+            registration_form.password.data,
+            method='pbkdf2:sha256',
+            salt_length=8
+        )
+        new_user = User(
+            name=registration_form.name.data,
+            email=registration_form.email.data,
+            password=hashed_password
+        )
+        db.session.add(new_user)
+        db.session.commit()
+
+        flash("Registration successful! Please log in.", "success")
+
+        return redirect(url_for("login"))
 
     return render_template("register.html", form=registration_form)
 
 
-# TODO: Retrieve a user from the database based on their email. 
-@app.route('/login')
+# TODO: Retrieve a user from the database based on their email.
+class LoginForm(FlaskForm):
+    email = StringField(label="Email", validators=[DataRequired(), Email()])
+    password = PasswordField(label="Password", validators=[DataRequired()])
+    submit = SubmitField(label="Let Me In!")
+
+@app.route('/login', methods=['GET', 'POST'])
 def login():
-    return render_template("login.html")
+    login_form = LoginForm()
+
+    if login_form.validate_on_submit():
+        email = login_form.email.data
+        password = login_form.password.data
+
+        result = db.session.execute(
+            db.select(User).where(User.email == email)
+        )
+        user = result.scalar()
+
+        # Check stored password hash against entered password hashed.
+        if user and check_password_hash(user.password, password):
+            login_user(user)
+
+            # flash("Successfully logged in", "Success")
+
+            return redirect(url_for('get_all_posts'))
+        else:
+            flash("Invalid username or password.", "danger")
+
+    return render_template("login.html", form=login_form)
 
 
 @app.route('/logout')
+@login_required
 def logout():
     return redirect(url_for('get_all_posts'))
 
 
 @app.route('/')
 def get_all_posts():
-    result = db.session.execute(db.select(BlogPost))
+    result = db.session.execute(
+        db.select(BlogPost)
+    )
     posts = result.scalars().all()
     return render_template("index.html", all_posts=posts)
 
@@ -189,6 +237,18 @@ def about():
 @app.route("/contact")
 def contact():
     return render_template("contact.html")
+
+
+# 404 - Page not found
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("404.html"), 404
+
+
+#  401 - Unauthorised page
+@login_manager.unauthorized_handler
+def unauthorized():
+    return render_template("401.html"), 401
 
 
 if __name__ == "__main__":
