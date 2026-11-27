@@ -5,10 +5,6 @@ from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, abort, flash, session, send_from_directory
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor, CKEditorField
-from flask_wtf import FlaskForm
-from wtforms import StringField, EmailField, SubmitField, TextAreaField
-from wtforms.fields.simple import PasswordField
-from wtforms.validators import DataRequired, Email, Length
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -16,6 +12,8 @@ from sqlalchemy import Integer, String, Text
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin, LoginManager, login_required, login_user, logout_user, current_user
+
+from forms import RegistrationForm, LoginForm, CreatePostForm
 
 
 '''
@@ -94,12 +92,6 @@ with app.app_context():
 
 
 # TODO: Use Werkzeug to hash the user's password when creating a new user.
-class RegistrationForm(FlaskForm):
-    name = StringField(label="Name", validators=[DataRequired()])
-    email = StringField(label="Email", validators=[DataRequired(), Email()])
-    password = PasswordField(label="Password", validators=[DataRequired(), Length(min=8)])
-    submit = SubmitField(label="Sign Me Up!")
-
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     registration_form = RegistrationForm()
@@ -142,11 +134,6 @@ def register():
 
 
 # TODO: Retrieve a user from the database based on their email.
-class LoginForm(FlaskForm):
-    email = StringField(label="Email", validators=[DataRequired(), Email()])
-    password = PasswordField(label="Password", validators=[DataRequired()])
-    submit = SubmitField(label="Let Me In!")
-
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     login_form = LoginForm()
