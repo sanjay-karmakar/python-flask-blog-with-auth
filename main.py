@@ -105,6 +105,19 @@ def register():
     registration_form = RegistrationForm()
 
     if registration_form.validate_on_submit():
+        email = registration_form.email.data
+
+        result = db.session.execute(
+            db.select(User).where(User.email == email)
+        )
+        user = result.scalar()
+
+        if user:
+            # User already exists
+            flash("You've already signed up with that email, log in instead!")
+            return redirect(url_for('login'))
+
+        # this is else part
         hashed_password = generate_password_hash(
             registration_form.password.data,
             method='pbkdf2:sha256',
@@ -112,15 +125,18 @@ def register():
         )
         new_user = User(
             name=registration_form.name.data,
-            email=registration_form.email.data,
+            email=email,
             password=hashed_password
         )
         db.session.add(new_user)
         db.session.commit()
 
-        flash("Registration successful! Please log in.", "success")
+        # flash("Registration successful! Please log in.", "success")
+        # return redirect(url_for("login"))
 
-        return redirect(url_for("login"))
+        # This line will authenticate the user with Flask-Login
+        login_user(new_user)
+        return redirect(url_for("get_all_posts"))
 
     return render_template("register.html", form=registration_form)
 
@@ -145,14 +161,19 @@ def login():
         user = result.scalar()
 
         # Check stored password hash against entered password hashed.
-        if user and check_password_hash(user.password, password):
+        if not user:
+            flash("This email is not registered with us!!!", "danger")
+            return redirect(url_for('login'))
+
+        elif not check_password_hash(user.password, password):
+            flash('Password incorrect, please try again.', "danger")
+            return redirect(url_for('login'))
+
+        else:
             login_user(user)
 
             # flash("Successfully logged in", "Success")
-
             return redirect(url_for('get_all_posts'))
-        else:
-            flash("Invalid username or password.", "danger")
 
     return render_template("login.html", form=login_form)
 
@@ -160,6 +181,7 @@ def login():
 @app.route('/logout')
 @login_required
 def logout():
+    logout_user()
     return redirect(url_for('get_all_posts'))
 
 

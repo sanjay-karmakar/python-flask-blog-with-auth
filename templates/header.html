@@ -90,7 +90,7 @@
                     >
                 </li>
                 <!-- TODO: Only show Login/Register if user is logged out. Otherwise show "Log Out" -->
-                {% if current_user.is_authenticated: %}
+                {% if not current_user.is_authenticated: %}
                 <li class="nav-item">
                     <a class="nav-link px-lg-3 py-3 py-lg-4" href="{{ url_for('login') }}">Login</a>
                 </li>
