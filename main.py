@@ -1,5 +1,4 @@
 import os
-
 import requests
 
 from dotenv import load_dotenv
@@ -17,6 +16,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin, LoginManager, login_required, login_user, logout_user, current_user
 
 from forms import RegistrationForm, LoginForm, CreatePostForm
+
+# Add additional imports
+from functools import wraps
+
 
 '''
 Make sure the required packages are installed: 
@@ -100,6 +103,8 @@ with app.app_context():
 	db.create_all()
 
 
+# USER SECTION
+
 # TODO: Use Werkzeug to hash the user's password when creating a new user.
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -181,6 +186,26 @@ def logout():
 	return redirect(url_for('get_all_posts'))
 
 
+# POST SECTION
+
+# Create admin-only decorator
+def admin_only(f):
+	@wraps(f)
+	def decorated_functions(*args, **kwargs):
+		# Prevent AttributeError when a logged-out visitor accesses the route
+		if not current_user.is_authenticated:
+			flash("Please log in to access this page.", "danger")
+			return redirect(url_for("login"))
+
+		# If id is not 1 then return abort with 403 error
+		if current_user.id != 1:
+			return abort(403)
+
+		# Otherwise continue with the route function
+		return f(*args, **kwargs)
+	return decorated_functions
+
+
 @app.route('/')
 def get_all_posts():
 	page = request.args.get('page', 1, type=int)
@@ -204,6 +229,7 @@ def show_post(post_id):
 
 # TODO: Use a decorator so only an admin user can create a new post
 @app.route("/new-post", methods=["GET", "POST"])
+@admin_only
 def add_new_post():
 	if not current_user.is_authenticated:
 		return redirect(url_for("login"))
@@ -251,6 +277,7 @@ def edit_post(post_id):
 
 # TODO: Use a decorator so only an admin user can delete a post
 @app.route("/delete/<int:post_id>")
+@admin_only
 def delete_post(post_id):
 	post_to_delete = db.get_or_404(BlogPost, post_id)
 	db.session.delete(post_to_delete)
@@ -267,17 +294,25 @@ def about():
 def contact():
 	return render_template("contact.html")
 
+# ERROR MODES
+
+#  401 - Unauthorised page
+@login_manager.unauthorized_handler
+def unauthorized():
+	return render_template("401.html"), 401
+
+
+# 403 - Forbidden Error Handler
+@app.errorhandler(403)
+def forbidden(error):
+	return render_template("403.html"), 403
+
 
 # 404 - Page not found
 @app.errorhandler(404)
 def page_not_found(error):
 	return render_template("404.html"), 404
 
-
-#  401 - Unauthorised page
-@login_manager.unauthorized_handler
-def unauthorized():
-	return render_template("401.html"), 401
 
 
 if __name__ == "__main__":
