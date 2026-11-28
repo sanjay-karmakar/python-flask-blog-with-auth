@@ -1,15 +1,25 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SubmitField
+from wtforms import StringField, PasswordField, SubmitField, DateTimeField
 from wtforms.validators import DataRequired, URL, Email, Length
+from wtforms.widgets import DateTimeLocalInput
 from flask_ckeditor import CKEditorField
+from datetime import date, datetime
 
 
 # WTForm for creating a blog post
 class CreatePostForm(FlaskForm):
-    title = StringField("Blog Post Title", validators=[DataRequired()])
-    subtitle = StringField("Subtitle", validators=[DataRequired()])
-    img_url = StringField("Blog Image URL", validators=[DataRequired(), URL()])
-    body = CKEditorField("Blog Content", validators=[DataRequired()])
+    title = StringField(label="Blog Post Title", validators=[DataRequired()])
+    subtitle = StringField(label="Subtitle", validators=[DataRequired()])
+    date = DateTimeField(
+        label="Date & Time",
+        format="%Y-%m-%dT%H:%M",
+        widget=DateTimeLocalInput(),
+        default=datetime.now,
+        render_kw={"step": "1"},
+        validators=[DataRequired()]
+    )
+    img_url = StringField(label="Blog Image URL", validators=[DataRequired(), URL()])
+    body = CKEditorField(label="Blog Content", validators=[DataRequired()])
     submit = SubmitField("Submit Post")
 
 

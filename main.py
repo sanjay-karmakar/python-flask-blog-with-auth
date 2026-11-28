@@ -1,6 +1,6 @@
 import os
-from datetime import date
 from dotenv import load_dotenv
+from datetime import datetime
 
 from flask import Flask, render_template, request, redirect, url_for, abort, flash, session, send_from_directory
 from flask_bootstrap import Bootstrap5
@@ -8,7 +8,7 @@ from flask_ckeditor import CKEditor, CKEditorField
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import Integer, String, Text
+from sqlalchemy import Integer, String, Text, DateTime
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin, LoginManager, login_required, login_user, logout_user, current_user
@@ -70,7 +70,7 @@ class BlogPost(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(250), unique=True, nullable=False)
     subtitle: Mapped[str] = mapped_column(String(250), nullable=False)
-    date: Mapped[str] = mapped_column(String(250), nullable=False)
+    date: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     author: Mapped[str] = mapped_column(String(250), nullable=False)
     img_url: Mapped[str] = mapped_column(String(250), nullable=False)
@@ -106,7 +106,7 @@ def register():
 
         if user:
             # User already exists
-            flash("You've already signed up with that email, log in instead!")
+            flash("You've already signed up with that email, log in instead!", "danger")
             return redirect(url_for('login'))
 
         # this is else part
@@ -191,42 +191,48 @@ def show_post(post_id):
 # TODO: Use a decorator so only an admin user can create a new post
 @app.route("/new-post", methods=["GET", "POST"])
 def add_new_post():
-    form = CreatePostForm()
-    if form.validate_on_submit():
+    if not current_user.is_authenticated:
+        return redirect(url_for("login"))
+
+    post_form = CreatePostForm()
+
+    if post_form.validate_on_submit():
         new_post = BlogPost(
-            title=form.title.data,
-            subtitle=form.subtitle.data,
-            body=form.body.data,
-            img_url=form.img_url.data,
-            author=current_user,
-            date=date.today().strftime("%B %d, %Y")
+            title=post_form.title.data,
+            subtitle=post_form.subtitle.data,
+            body=post_form.body.data,
+            img_url=post_form.img_url.data,
+            author=current_user.id,
+            date=post_form.date.data
         )
         db.session.add(new_post)
         db.session.commit()
+
+        flash("Post submitted successfully!", "success")
         return redirect(url_for("get_all_posts"))
-    return render_template("make-post.html", form=form)
+
+    return render_template("make-post.html", form=post_form)
 
 
 # TODO: Use a decorator so only an admin user can edit a post
 @app.route("/edit-post/<int:post_id>", methods=["GET", "POST"])
 def edit_post(post_id):
     post = db.get_or_404(BlogPost, post_id)
-    edit_form = CreatePostForm(
-        title=post.title,
-        subtitle=post.subtitle,
-        img_url=post.img_url,
-        author=post.author,
-        body=post.body
-    )
-    if edit_form.validate_on_submit():
-        post.title = edit_form.title.data
-        post.subtitle = edit_form.subtitle.data
-        post.img_url = edit_form.img_url.data
-        post.author = current_user
-        post.body = edit_form.body.data
+    edit_post_form = CreatePostForm(obj=post)
+
+    if edit_post_form.validate_on_submit():
+        post.title = edit_post_form.title.data
+        post.subtitle = edit_post_form.subtitle.data
+        post.img_url = edit_post_form.img_url.data
+        post.author = current_user.id
+        post.body = edit_post_form.body.data
+
         db.session.commit()
+
+        flash("Post updated successfully!", "success")
         return redirect(url_for("show_post", post_id=post.id))
-    return render_template("make-post.html", form=edit_form, is_edit=True)
+
+    return render_template("make-post.html", form=edit_post_form, post=post, is_edit=True)
 
 
 # TODO: Use a decorator so only an admin user can delete a post
