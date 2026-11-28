@@ -1,8 +1,11 @@
+from dns import renderer
 from flask_wtf import FlaskForm
+from flask_ckeditor import CKEditorField
+
 from wtforms import StringField, PasswordField, SubmitField, DateTimeField
 from wtforms.validators import DataRequired, URL, Email, Length
 from wtforms.widgets import DateTimeLocalInput
-from flask_ckeditor import CKEditorField
+
 from datetime import date, datetime
 
 
@@ -39,3 +42,6 @@ class LoginForm(FlaskForm):
 
 
 # TODO: Create a CommentForm so users can leave comments below posts
+class CommentForm(FlaskForm):
+    text = CKEditorField(label="Blog Comment", validators=[DataRequired()])
+    submit = SubmitField(label="Add Comment!")

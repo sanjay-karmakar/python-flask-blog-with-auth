@@ -1,58 +1,76 @@
+{% from 'bootstrap5/form.html' import render_field %}
 {% include "header.html" %}
 
 <!-- Page Header-->
 <header class="masthead" style="background-image: url('{{post.img_url}}')">
-  <div class="container position-relative px-4 px-lg-5">
-    <div class="row gx-4 gx-lg-5 justify-content-center">
-      <div class="col-md-10 col-lg-8 col-xl-7">
-        <div class="post-heading">
-          <h1>{{ post.title }}</h1>
-          <h2 class="subheading">{{ post.subtitle }}</h2>
-          <span class="meta"
-            >Posted by
+    <div class="container position-relative px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-md-10 col-lg-8 col-xl-7">
+                <div class="post-heading">
+                    <h1>{{ post.title }}</h1>
+                    <h2 class="subheading">{{ post.subtitle }}</h2>
+                    <span class="meta"
+                    >Posted by
             <a href="#">{{ post.author_details.name }}</a>
             on {{ post.date }}
           </span>
+                </div>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 </header>
 
 <!-- Post Content -->
 <article>
-  <div class="container px-4 px-lg-5">
-    <div class="row gx-4 gx-lg-5 justify-content-center">
-      <div class="col-md-10 col-lg-8 col-xl-7">
-        {{ post.body|safe }}
-        <!--TODO: Only show Edit Post button if user id is 1 (admin user) -->
-        <div class="d-flex justify-content-end mb-4">
-          <a
-            class="btn btn-primary float-right"
-            href="{{url_for('edit_post', post_id=post.id)}}"
-            >Edit Post</a
-          >
-        </div>
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-md-10 col-lg-8 col-xl-7">
+                {{ post.body|safe }}
+                <!--TODO: Only show Edit Post button if user id is 1 (admin user) -->
+                {% if current_user.id == 1: %}
+                <div class="d-flex justify-content-end mb-4">
+                    <a
+                            class="btn btn-primary float-right"
+                            href="{{url_for('edit_post', post_id=post.id)}}"
+                    >Edit Post</a
+                    >
+                </div>
+                {% endif %}
 
-        <!-- Comments Area -->
-        <!-- TODO: Add a CKEditor for commenting below -->
-        <div class="comment">
-          <!-- TODO: Show all the comments on a post -->
-          <ul class="commentList">
-            <li>
-              <div class="commenterImage">
-                <img src="../static/assets/img/default-profile.jpg" />
-              </div>
-              <div class="commentText">
-                <p>Some comment</p>
-                <span class="date sub-text">comment author name</span>
-              </div>
-            </li>
-          </ul>
+                <!-- Comments Area -->
+                <!-- TODO: Add a CKEditor for commenting below -->
+                <hr />
+                <form action="{{ url_for('show_post', post_id=post.id) }}" method="post" onsubmit="showLoader('Submitting...')" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    {{ render_field(form.text) }}
+                    {{ render_field(form.submit) }}
+                </form>
+                {{ ckeditor.load() }}
+                {{ ckeditor.config(name='text', custom_config="versionCheck: false") }}
+
+                <div class="comment">
+                    <!-- TODO: Show all the comments on a post -->
+                    {% if post.comments: %}
+                    <ul class="commentList">
+                        {% for comment_data in post.comments: %}
+                        <li>
+                            <div class="commenterImage">
+                                <img src="../static/assets/img/default-profile.jpg"/>
+                            </div>
+                            <div class="commentText">
+                                <p>{{ comment_data.text|safe }}</p>
+                                <span class="date sub-text">{{ comment_data.comment_author.name }} on {{ comment_data.date.strftime('%b %d, %Y at %I:%M %p') }}</span>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 </article>
 
 {% include "footer.html" %}

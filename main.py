@@ -15,10 +15,13 @@ from sqlalchemy import Integer, String, Text, DateTime, ForeignKey
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin, LoginManager, login_required, login_user, logout_user, current_user
 
-from forms import RegistrationForm, LoginForm, CreatePostForm
+from forms import RegistrationForm, LoginForm, CreatePostForm, CommentForm
 
 # Add additional imports
 from functools import wraps
+
+# Avatar
+import hashlib
 
 
 '''
@@ -80,12 +83,16 @@ class BlogPost(db.Model):
 	subtitle: Mapped[str] = mapped_column(String(250), nullable=False)
 	date: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 	body: Mapped[str] = mapped_column(Text, nullable=False)
+	
 	# Keeps your existing 'author' column storing the integer user ID
 	author: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+	# Points to User.posts
+	author_details = relationship("User", back_populates="posts")
+
 	img_url: Mapped[str] = mapped_column(String(250), nullable=False)
 
-	# One-way relationship: BlogPost -> User
-	author_details = relationship("User")
+	#***************Parent Relationship*************#
+	comments = relationship("Comment", back_populates="parent_post", order_by="desc(Comment.date)")
 
 
 # TODO: Create a User table for all your registered users.
@@ -98,9 +105,36 @@ class User(UserMixin, db.Model):
 	email: Mapped[str] = mapped_column(String(250), nullable=True)
 	password: Mapped[str] = mapped_column(String(250), nullable=True)
 
+	# Points to BlogPost.author_details
+	posts = relationship("BlogPost", back_populates="author_details")
+
+	# *******Add parent relationship*******#
+	# "comment_author" refers to the comment_author property in the Comment class.
+	comments = relationship("Comment", back_populates="comment_author")
+
+
+# TODO: Create a Comment table for all your comments.
+class Comment(db.Model):
+	__tablename__ = "comments"
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False)
+	text: Mapped[str] = mapped_column(Text, nullable=False)
+
+	# *******Add child relationship*******#
+	# "users.id" The users refers to the tablename of the User class.
+	# "comments" refers to the comments property in the User class.
+	author_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+	comment_author = relationship("User", back_populates="comments")
+
+	# ***************Child Relationship*************#
+	post_id: Mapped[int] = mapped_column(Integer, ForeignKey("blog_posts.id"), nullable=False)
+	parent_post = relationship("BlogPost", back_populates="comments")
+
+	date: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
 
 with app.app_context():
 	db.create_all()
+
 
 
 # USER SECTION
@@ -221,10 +255,27 @@ def get_all_posts():
 
 
 # TODO: Allow logged-in users to comment on posts
-@app.route("/post/<int:post_id>")
+@app.route("/post/<int:post_id>", methods=['GET', 'POST'])
 def show_post(post_id):
 	requested_post = db.get_or_404(BlogPost, post_id)
-	return render_template("post.html", post=requested_post)
+
+	# Add the CommentForm to the route
+	comment_form = CommentForm()
+
+	if comment_form.validate_on_submit():
+		if not current_user.is_authenticated:
+			flash("You need to login or register to comment.", "danger")
+			return redirect(url_for("login"))
+
+		new_comment = Comment(
+			text=comment_form.text.data,
+			author_id=current_user.id,
+			post_id=post_id
+		)
+		db.session.add(new_comment)
+		db.session.commit()
+
+	return render_template("post.html", post=requested_post, form=comment_form, current_user=current_user)
 
 
 # TODO: Use a decorator so only an admin user can create a new post
@@ -256,6 +307,7 @@ def add_new_post():
 
 # TODO: Use a decorator so only an admin user can edit a post
 @app.route("/edit-post/<int:post_id>", methods=["GET", "POST"])
+@admin_only
 def edit_post(post_id):
 	post = db.get_or_404(BlogPost, post_id)
 	edit_post_form = CreatePostForm(obj=post)
@@ -285,6 +337,7 @@ def delete_post(post_id):
 	return redirect(url_for('get_all_posts'))
 
 
+
 @app.route("/about")
 def about():
 	return render_template("about.html")
@@ -312,6 +365,13 @@ def forbidden(error):
 @app.errorhandler(404)
 def page_not_found(error):
 	return render_template("404.html"), 404
+
+
+@app.template_filter('gravatar')
+def gravatar_url(email, size=100, default='retro', rating='g'):
+	email_str = (email or "").strip().lower()
+	email_hash = hashlib.md5(email_str.encode('utf-8')).hexdigest()
+	return f"https://gravatar.com{email_hash}?s={size}&d={default}&r={rating}"
 
 
 
