@@ -87,6 +87,12 @@ python-flask-blog-with-auth/
 │   ├── 401.html             # Unauthorized response
 │   ├── 403.html             # Forbidden response
 │   └── 404.html             # Not-found response
+├── screenshots/
+│   ├── authentication.png   # Registration and login screens
+│   ├── comments.png         # Authenticated comment view
+│   ├── delete-alert.png     # Delete confirmation dialog
+│   ├── editor.png           # Create and edit post interface
+│   └── home.png             # Paginated home page
 ├── .env                     # Database and Flask secret credentials
 ├── .gitignore               # Excludes .env, virtual environments, and caches
 ├── forms.py                 # Registration, login, post, and comment forms
@@ -218,7 +224,7 @@ Any route decorated with `@admin_only` also validates that the user is logged in
 ---
 
 ## 📸 Screenshots
-```markdown
+
 ![Home Page & Pagination](screenshots/home.png)
 ![Registration or Login](screenshots/authentication.png)
 ![Create & Edit Post with CKEditor](screenshots/editor.png)
