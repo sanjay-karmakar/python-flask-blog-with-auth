@@ -218,9 +218,6 @@ Any route decorated with `@admin_only` also validates that the user is logged in
 ---
 
 ## 📸 Screenshots
-
-> *Add screenshots of the Home Feed, Login or Registration page, Rich-Text Post Editor, Comments, and Admin Delete Confirmation inside a `screenshots/` folder and link them below.*
-
 ```markdown
 ![Home Page & Pagination](screenshots/home.png)
 ![Registration or Login](screenshots/authentication.png)
