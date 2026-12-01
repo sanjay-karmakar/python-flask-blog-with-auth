@@ -10,6 +10,7 @@ cryptography==50.0.2
 python-dotenv==1.2.4
 Werkzeug==3.1.9
 bleach==6.4.0
+gunicorn==27.0.1
 
 # Windows users use: python -m pip install -r requirements.txt
 # To apply updates: python -m pip install --upgrade -r requirements.txt

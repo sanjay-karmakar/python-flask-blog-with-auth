@@ -174,7 +174,9 @@ python -m pip install -r requirements.txt
 pip3 install -r requirements.txt
 ```
 
-Core packages include `Flask`, `Flask-SQLAlchemy`, `PyMySQL`, `cryptography`, `Flask-WTF`, `WTForms`, `Bootstrap-Flask`, `Flask-CKEditor`, `Flask-Login`, `bleach`, and `python-dotenv`.
+Core packages include `Flask`, `Flask-SQLAlchemy`, `PyMySQL`, `cryptography`, `Flask-WTF`, `WTForms`, `Bootstrap-Flask`, `Flask-CKEditor`, `Flask-Login`, `bleach`, `gunicorn`, and `python-dotenv`.
+
+Gunicorn is a production-ready web server that runs your Flask app safely for real users, and Procfile is a simple configuration file that tells cloud hosting platforms (like Render, Railway, or Heroku) the exact command to start Gunicorn.
 
 ### 4. Create the MySQL Database
 
