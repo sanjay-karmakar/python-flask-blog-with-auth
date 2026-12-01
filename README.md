@@ -13,7 +13,7 @@ The goal of this project is to demonstrate secure Flask authentication, role-bas
 - **Frontend:** HTML5, CSS3, Bootstrap 5 (`Bootstrap-Flask`), Jinja2
 - **Authentication:** `Flask-Login`, Werkzeug Password Hashing
 - **Rich-Text Editor:** `Flask-CKEditor`
-- **Forms & Validation:** `Flask-WTF`, WTForms
+- **Forms & Validation:** `Flask-WTF`, WTForms, `email-validator`
 - **UI/UX Enhancements:** SweetAlert2, Full-Screen Loading Overlay, Toast Notifications, Server-Side Pagination
 - **Configuration & Version Control:** `python-dotenv`, Git & GitHub
 
@@ -26,9 +26,13 @@ Browser (Bootstrap 5 + CKEditor + SweetAlert2 + Loader UI)
       │
       ▼  HTTP Requests (GET / POST)
 Flask Application (main.py + Flask-WTF Validation)
+Render Web Service (Gunicorn + Flask Application) --> For Production
       │
       ▼  SQLAlchemy 2.0 ORM + PyMySQL Driver
 MySQL Database (users, blog_posts, and comments tables)
+TiDB Cloud MySQL-Compatible Database --> For Production
+      │
+      └── users, blog_posts, and comments tables
 ```
 
 ---
@@ -97,6 +101,7 @@ python-flask-blog-with-auth/
 ├── .gitignore               # Excludes .env, virtual environments, and caches
 ├── forms.py                 # Registration, login, post, and comment forms
 ├── main.py                  # Flask routes, SQLAlchemy models, and configuration
+├── Procfile                 # Gunicorn start command for cloud hosting
 ├── requirements.txt         # Project dependencies
 └── README.md                # Project documentation
 ```
@@ -174,9 +179,9 @@ python -m pip install -r requirements.txt
 pip3 install -r requirements.txt
 ```
 
-Core packages include `Flask`, `Flask-SQLAlchemy`, `PyMySQL`, `cryptography`, `Flask-WTF`, `WTForms`, `Bootstrap-Flask`, `Flask-CKEditor`, `Flask-Login`, `bleach`, `gunicorn`, and `python-dotenv`.
+Core packages include `Flask`, `Flask-SQLAlchemy`, `PyMySQL`, `cryptography`, `Flask-WTF`, `WTForms`, `email-validator`, `Bootstrap-Flask`, `Flask-CKEditor`, `Flask-Login`, `bleach`, `gunicorn`, and `python-dotenv`.
 
-"Gunicorn" is a "production-ready web server" that "runs your Flask app" safely for real users, and Procfile is a "simple configuration file" that tells "cloud hosting platforms" (like Render, Railway, or Heroku) the "exact command to start Gunicorn".
+Gunicorn is the production-ready web server used to run the Flask application for real users. The `Procfile` is a simple configuration file tells cloud hosting platforms (like Render, Railway, or Heroku) to start the app with `gunicorn main:app`.
 
 ### 4. Create the MySQL Database
 
@@ -212,6 +217,48 @@ Open your browser and navigate to **`http://127.0.0.1:5002`**.
 
 ---
 
+## 🌐 Production
+
+The production application is hosted on **Render**, and its MySQL-compatible database is hosted on **TiDB Cloud**.
+
+- **Cloud Hosting Platform:** Render
+- **Production Database:** TiDB Cloud
+- **Production Server:** Gunicorn
+
+### Render Web Service
+
+1. Push the project to GitHub.
+2. Create a new Render web service and connect the repository.
+3. Set the build command to:
+
+```bash
+pip install -r requirements.txt
+```
+
+4. Set the start command to:
+
+```bash
+gunicorn main:app
+```
+
+Render can also use the repository's `Procfile` for the start command.
+
+### TiDB Cloud Database
+
+Create a TiDB Cloud cluster and add the following environment variables to the Render web service:
+
+```env
+SECRET_KEY=your_long_random_flask_secret_key
+DB_HOST=your_tidb_host:4000
+DB_USER=your_tidb_username
+DB_PASSWORD=your_tidb_password
+DB_NAME=your_tidb_database_name
+```
+
+The `DB_HOST` value should include TiDB Cloud's MySQL port (normally `4000`) in host:port format.
+
+---
+
 ## 👤 Administrator Setup
 
 The application currently uses user ID `1` as the administrator account.
@@ -232,7 +279,6 @@ Any route decorated with `@admin_only` also validates that the user is logged in
 ![Create & Edit Post with CKEditor](screenshots/editor.png)
 ![Post Comments](screenshots/comments.png)
 ![SweetAlert2 Delete Confirmation](screenshots/delete-alert.png)
-```
 
 ---
 
@@ -278,7 +324,6 @@ Through building this project, I practiced:
 - Add comment editing and deletion controls
 - Improve rich-text HTML sanitization
 - Add automated authentication and authorization tests
-- Deploy with a managed MySQL database on a cloud platform
 
 ---
 
