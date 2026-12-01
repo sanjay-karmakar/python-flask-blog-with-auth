@@ -375,4 +375,4 @@ def gravatar_url(email, size=100, default='retro', rating='g'):
 
 
 if __name__ == "__main__":
-	app.run(debug=False, port=5002)
+	app.run(debug=True, port=5002)
