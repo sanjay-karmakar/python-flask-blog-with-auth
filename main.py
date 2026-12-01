@@ -274,6 +274,10 @@ def show_post(post_id):
 		db.session.add(new_comment)
 		db.session.commit()
 
+		flash("Comment posted!", "success")
+		# Redirect forces a clean GET request so page refresh won't re-submit!
+		return redirect(url_for("show_post", post_id=post_id))
+
 	return render_template("post.html", post=requested_post, form=comment_form, current_user=current_user)
 
 
